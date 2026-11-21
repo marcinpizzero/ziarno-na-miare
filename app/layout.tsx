@@ -1,3 +1,4 @@
+import { Analytics } from "@vercel/analytics/react";
 import type { Metadata } from "next";
 import { League_Spartan, Inter } from "next/font/google";
 import "./globals.css";
@@ -26,11 +27,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="pl" className={`${spartan.variable} ${inter.variable}`}>
-      <body className="min-h-screen antialiased">
-        <main className="max-w-md mx-auto px-4 py-6 sm:max-w-xl">
-          {children}
-        </main>
-      </body>
+      <body className="bg-[#F7F4EE] text-[#2C221E] antialiased">
+  {children}
+  <Analytics />
+</body>
     </html>
   );
 }
