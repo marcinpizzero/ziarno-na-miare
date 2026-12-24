@@ -1,14 +1,21 @@
 "use client";
 
 import React, { useState } from "react";
-import { RECIPES, DIETARY_TAG_LABELS, DietaryTag } from "@/lib/recipeData";
+import {
+  RECIPES,
+  DIETARY_TAG_LABELS,
+  CATEGORY_LABELS,
+  DietaryTag,
+  BakeCategory,
+} from "@/lib/recipeData";
 import { FLOURS } from "@/lib/flourData";
 
 export default function HomePage() {
   const [activeTab, setActiveTab] = useState<"recipes" | "flours" | "calculator">("recipes");
 
-  // Stan filtrów przepisów
+  // Stan filtrów wypieków
   const [activeTag, setActiveTag] = useState<DietaryTag | "all">("all");
+  const [activeCategory, setActiveCategory] = useState<BakeCategory | "all">("all");
   const [selectedFlourFilter, setSelectedFlourFilter] = useState<string | null>(null);
   const [recipePortions, setRecipePortions] = useState<Record<string, number>>(() => {
     const initial: Record<string, number> = {};
@@ -20,7 +27,7 @@ export default function HomePage() {
 
   // Stan Atlasu Mąk
   const [searchFlour, setSearchFlour] = useState("");
-  const [selectedGrain, setSelectedGrain] = useState<string>("all");
+  const [selectedFlourCategory, setSelectedFlourCategory] = useState<BakeCategory | "all">("all");
 
   // Stan Kalkulatora
   const [calcStyle, setCalcStyle] = useState<"pizza" | "focaccia">("pizza");
@@ -34,25 +41,31 @@ export default function HomePage() {
     });
   };
 
-  // Przejście z Atlasu Mąk do przepisów wykorzystujących tę mąkę / zastosowanie
-  const handleJumpToRecipes = (flourId: string) => {
-    setSelectedFlourFilter(flourId);
+  // Przejście do zakładki Wypieki (z opcjonalnym filtrem mąki lub formy)
+  const handleJumpToRecipes = (options?: { flourId?: string; category?: BakeCategory }) => {
+    setSelectedFlourFilter(options?.flourId ?? null);
+    setActiveCategory(options?.category ?? "all");
     setActiveTag("all");
     setActiveTab("recipes");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  // Filtrowanie przepisów (wykluczenia + ewentualny filtr z wybranej mąki)
+  // Dopasowanie zastosowania mąki do formy (pizza / pinsa / focaccia)
+  const flourMatchesCategory = (purposeList: string[], cat: BakeCategory) => {
+    const joined = purposeList.join(" ").toLowerCase();
+    return joined.includes(cat);
+  };
+
   const filteredRecipes = RECIPES.filter((recipe) => {
     const matchesTag =
       activeTag === "all" || (recipe.tags as readonly string[]).includes(activeTag);
+    const matchesCategory = activeCategory === "all" || recipe.category === activeCategory;
     const matchesFlour =
       !selectedFlourFilter || recipe.recommendedFlourId === selectedFlourFilter;
-    return matchesTag && matchesFlour;
+    return matchesTag && matchesCategory && matchesFlour;
   });
 
   const activeFlourObj = FLOURS.find((f) => f.id === selectedFlourFilter);
-  const grainTypes = ["all", ...Array.from(new Set(FLOURS.map((f) => f.grainType)))];
 
   const filteredFlours = FLOURS.filter((flour) => {
     const query = searchFlour.toLowerCase();
@@ -60,8 +73,10 @@ export default function HomePage() {
       flour.name.toLowerCase().includes(query) ||
       flour.shortDescription.toLowerCase().includes(query) ||
       flour.purpose.some((p) => p.toLowerCase().includes(query));
-    const matchesGrain = selectedGrain === "all" || flour.grainType === selectedGrain;
-    return matchesSearch && matchesGrain;
+    const matchesCategory =
+      selectedFlourCategory === "all" ||
+      flourMatchesCategory(flour.purpose, selectedFlourCategory);
+    return matchesSearch && matchesCategory;
   });
 
   return (
@@ -72,11 +87,11 @@ export default function HomePage() {
           Ziarno na miarę
         </h1>
         <p className="text-xs text-[#2C221E]/80 max-w-xs mx-auto leading-relaxed">
-          Świadome pieczenie domowe. Prosta wiedza o mąkach, długiej fermentacji i narzędzia do działania w kuchni.
+          Hobbystyczny dziennik wypieków: pizza, pinsa i focaccia. Tylko to, co faktycznie upiekłem.
         </p>
       </header>
 
-      {/* 2. KAFLOWE MENU WYBORU ŚCIEŻKI */}
+      {/* 2. KAFLOWE MENU */}
       <nav className="grid grid-cols-3 gap-2 my-5">
         <button
           type="button"
@@ -88,7 +103,7 @@ export default function HomePage() {
           }`}
         >
           <span className="text-base">📖</span>
-          <span>Przepisy</span>
+          <span>Wypieki</span>
         </button>
 
         <button
@@ -118,21 +133,20 @@ export default function HomePage() {
         </button>
       </nav>
 
-      {/* 3. MODUŁ: BAZA PRZEPISÓW */}
+      {/* 3. MODUŁ: WYPIEKI */}
       {activeTab === "recipes" && (
         <section className="space-y-4">
           <div className="text-center space-y-1">
-            <h2 className="text-xl font-bold">Sprawdzone Receptury</h2>
+            <h2 className="text-xl font-bold">Moje wypieki</h2>
             <p className="text-xs text-[#2C221E]/70">
-              Wybierz wykluczenie i dostosuj liczbę porcji pod kciukiem.
+              Wybierz formę lub proces i dopasuj liczbę porcji pod kciukiem.
             </p>
           </div>
 
-          {/* Baner aktywnego filtra mąki (jeśli użytkownik kliknął zastosowanie w Atlasie Mąk) */}
           {activeFlourObj && (
             <div className="bg-[#2C221E] text-[#F7F4EE] px-3.5 py-2.5 rounded-xl flex items-center justify-between gap-2 text-xs">
               <div>
-                <span className="text-[10px] opacity-75 block">Przepisy dla mąki:</span>
+                <span className="text-[10px] opacity-75 block">Wypieki dla mąki:</span>
                 <span className="font-bold">{activeFlourObj.name}</span>
               </div>
               <button
@@ -145,8 +159,37 @@ export default function HomePage() {
             </div>
           )}
 
-          {/* Filtry wykluczeń */}
-          <div className="flex flex-wrap justify-center gap-1.5 py-1">
+          {/* Filtr formy: Pizza / Pinsa / Focaccia */}
+          <div className="flex flex-wrap justify-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setActiveCategory("all")}
+              className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
+                activeCategory === "all"
+                  ? "bg-[#2C221E] text-[#F7F4EE]"
+                  : "bg-[#E8DFD1] text-[#2C221E]"
+              }`}
+            >
+              Wszystkie formy
+            </button>
+            {(Object.keys(CATEGORY_LABELS) as BakeCategory[]).map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setActiveCategory(cat)}
+                className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
+                  activeCategory === cat
+                    ? "bg-[#2C221E] text-[#F7F4EE]"
+                    : "bg-[#E8DFD1] text-[#2C221E]"
+                }`}
+              >
+                {CATEGORY_LABELS[cat]}
+              </button>
+            ))}
+          </div>
+
+          {/* 2 główne filtry */}
+          <div className="flex flex-wrap justify-center gap-1.5">
             <button
               type="button"
               onClick={() => {
@@ -155,7 +198,7 @@ export default function HomePage() {
               }}
               className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
                 activeTag === "all" && !selectedFlourFilter
-                  ? "bg-[#2C221E] text-[#F7F4EE]"
+                  ? "bg-[#C86443] text-[#F7F4EE]"
                   : "bg-[#E8DFD1] text-[#2C221E]"
               }`}
             >
@@ -183,21 +226,21 @@ export default function HomePage() {
             })}
           </div>
 
-          {/* Lista przepisów lub komunikat przy braku dopasowań */}
           {filteredRecipes.length === 0 ? (
             <div className="bg-white rounded-2xl p-6 text-center border border-[#E8DFD1] space-y-3">
               <p className="text-xs text-[#2C221E]/80">
-                Nie mamy jeszcze opublikowanego przepisu dla tej kombinacji filtrów.
+                Nie mam jeszcze wrzuconego wypieku dla tej kombinacji filtrów.
               </p>
               <button
                 type="button"
                 onClick={() => {
                   setActiveTag("all");
+                  setActiveCategory("all");
                   setSelectedFlourFilter(null);
                 }}
                 className="px-4 py-2 rounded-xl bg-[#2C221E] text-[#F7F4EE] text-xs font-bold"
               >
-                Wróć do wszystkich przepisów
+                Wróć do wszystkich wypieków
               </button>
             </div>
           ) : (
@@ -213,6 +256,9 @@ export default function HomePage() {
                   >
                     <div>
                       <div className="flex flex-wrap gap-1 mb-1.5">
+                        <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[#E8DFD1] text-[#2C221E]">
+                          {CATEGORY_LABELS[recipe.category]}
+                        </span>
                         {recipe.tags.map((t) => (
                           <span
                             key={t}
@@ -230,6 +276,18 @@ export default function HomePage() {
                         <span>⏱️ {recipe.timeMinutes}</span>
                       </div>
                     </div>
+
+                    {recipe.kitchenNote && (
+                      <div className="text-[11px] bg-[#F7F4EE] p-2.5 rounded-xl border border-[#E8DFD1]/70 text-[#2C221E]/85">
+                        <strong>Notatka z kuchni:</strong> {recipe.kitchenNote}
+                      </div>
+                    )}
+
+                    {recipe.tags.includes("gluten-free-flour") && (
+                      <p className="text-[10px] text-[#2C221E]/70 bg-[#E8DFD1]/40 px-2.5 py-1.5 rounded-lg">
+                        Uwaga: wypiek w domowej kuchni, w której używam też mąk pszennych i orkiszowych — możliwe śladowe ilości glutenu.
+                      </p>
+                    )}
 
                     {/* Przelicznik porcji */}
                     <div className="bg-[#F7F4EE] rounded-xl p-3 flex items-center justify-between border border-[#E8DFD1]/60">
@@ -284,17 +342,19 @@ export default function HomePage() {
                     {recommendedFlour && (
                       <div className="p-2.5 bg-[#E8DFD1]/40 rounded-xl flex items-center justify-between gap-2 border border-[#E8DFD1]">
                         <div className="text-[11px]">
-                          <span className="text-[#2C221E]/60 block">Rekomendowana mąka:</span>
+                          <span className="text-[#2C221E]/60 block">Użyta mąka:</span>
                           <span className="font-bold text-[#2C221E]">{recommendedFlour.name}</span>
                         </div>
-                        <a
-                          href={recommendedFlour.partner?.shopUrl || "https://www.niro-bio.pl"}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-[10px] font-bold px-2.5 py-1.5 rounded-lg bg-[#2C221E] text-[#F7F4EE] whitespace-nowrap"
-                        >
-                          Kup w NIRO BIO ↗
-                        </a>
+                        {recommendedFlour.partner?.shopUrl && (
+                          <a
+                            href={recommendedFlour.partner.shopUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-[10px] font-bold px-2.5 py-1.5 rounded-lg bg-[#2C221E] text-[#F7F4EE] whitespace-nowrap"
+                          >
+                            Kup w NIRO BIO ↗
+                          </a>
+                        )}
                       </div>
                     )}
 
@@ -317,13 +377,13 @@ export default function HomePage() {
         </section>
       )}
 
-      {/* 4. MODUŁ: ATLAS MĄK & SUROWCÓW (NIRO BIO) */}
+      {/* 4. MODUŁ: ATLAS MĄK */}
       {activeTab === "flours" && (
         <section className="space-y-4">
           <div className="text-center space-y-1">
-            <h2 className="text-xl font-bold">Atlas Mąk & Surowców</h2>
+            <h2 className="text-xl font-bold">Atlas Mąk</h2>
             <p className="text-xs text-[#2C221E]/70">
-              Parametry, przeznaczenie kulinarne i certyfikowane zboża ekologiczne.
+              Mąki, z których realnie piekę pizzę, pinsę i focaccię.
             </p>
           </div>
 
@@ -331,81 +391,114 @@ export default function HomePage() {
             type="text"
             value={searchFlour}
             onChange={(e) => setSearchFlour(e.target.value)}
-            placeholder="Szukaj mąki (np. 00, orkisz, chleb, racuchy)..."
+            placeholder="Szukaj mąki (np. 00, orkisz, Caputo, pizza)..."
             className="w-full px-4 py-2.5 rounded-xl bg-white border border-[#E8DFD1] text-xs placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#C86443]"
           />
 
-          {/* Kafelki zbóż - zawijanie w wersy */}
+          {/* Nowe "kliki": Wszystkie / Pizza / Pinsa / Focaccia */}
           <div className="flex flex-wrap justify-center gap-1.5 py-1">
-            {grainTypes.map((grain) => (
+            <button
+              type="button"
+              onClick={() => setSelectedFlourCategory("all")}
+              className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
+                selectedFlourCategory === "all"
+                  ? "bg-[#2C221E] text-[#F7F4EE]"
+                  : "bg-[#E8DFD1] text-[#2C221E] hover:bg-[#ded1c0]"
+              }`}
+            >
+              Wszystkie
+            </button>
+            {(Object.keys(CATEGORY_LABELS) as BakeCategory[]).map((cat) => (
               <button
-                key={grain}
+                key={cat}
                 type="button"
-                onClick={() => setSelectedGrain(grain)}
+                onClick={() => setSelectedFlourCategory(cat)}
                 className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
-                  selectedGrain === grain
+                  selectedFlourCategory === cat
                     ? "bg-[#2C221E] text-[#F7F4EE]"
                     : "bg-[#E8DFD1] text-[#2C221E] hover:bg-[#ded1c0]"
                 }`}
               >
-                {grain === "all" ? "Wszystkie zboża" : grain}
+                {CATEGORY_LABELS[cat]}
               </button>
             ))}
           </div>
 
-          {/* Karty mąk */}
+          {/* Aktywne przekierowanie do listy wypieków dla wybranej formy */}
+          {selectedFlourCategory !== "all" && (
+            <button
+              type="button"
+              onClick={() => handleJumpToRecipes({ category: selectedFlourCategory })}
+              className="w-full py-2.5 rounded-xl bg-[#C86443] text-white text-xs font-bold hover:bg-[#b05537] transition-colors"
+            >
+              Przejdź do wypieków: {CATEGORY_LABELS[selectedFlourCategory]} →
+            </button>
+          )}
+
           <div className="space-y-3">
-            {filteredFlours.map((flour) => {
-              const matchingRecipesCount = RECIPES.filter(
-                (r) => r.recommendedFlourId === flour.id
-              ).length;
-
-              return (
-                <article
-                  key={flour.id}
-                  className="bg-white rounded-2xl p-4 shadow-sm border border-[#E8DFD1] space-y-2.5"
+            {filteredFlours.length === 0 ? (
+              <div className="bg-white rounded-2xl p-5 text-center border border-[#E8DFD1] text-xs space-y-2">
+                <p>Nie znalazłem mąk pasujących do tego filtra.</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchFlour("");
+                    setSelectedFlourCategory("all");
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-[#2C221E] text-white font-bold"
                 >
-                  <div className="flex justify-between items-start gap-2">
-                    <div>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#E8DFD1] text-[#2C221E]">
-                        {flour.type} • {flour.grainType}
-                      </span>
-                      <h3 className="text-base font-bold text-[#2C221E] mt-1">{flour.name}</h3>
+                  Pokaż wszystkie mąki
+                </button>
+              </div>
+            ) : (
+              filteredFlours.map((flour) => {
+                const matchingRecipesCount = RECIPES.filter(
+                  (r) => r.recommendedFlourId === flour.id
+                ).length;
+
+                return (
+                  <article
+                    key={flour.id}
+                    className="bg-white rounded-2xl p-4 shadow-sm border border-[#E8DFD1] space-y-2.5"
+                  >
+                    <div className="flex justify-between items-start gap-2">
+                      <div>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#E8DFD1] text-[#2C221E]">
+                          {flour.type} • {flour.grainType}
+                        </span>
+                        <h3 className="text-base font-bold text-[#2C221E] mt-1">{flour.name}</h3>
+                      </div>
+
+                      {flour.partner && (
+                        <div className="flex-shrink-0 flex items-center justify-end">
+                          <img
+                            src="/partners/niro-bio.png"
+                            alt="NIRO BIO"
+                            className="h-7 w-auto max-h-7 object-contain"
+                            onError={(e) => {
+                              e.currentTarget.style.display = "none";
+                              const fallback =
+                                e.currentTarget.parentElement?.querySelector(".fallback-badge");
+                              if (fallback) fallback.classList.remove("hidden");
+                            }}
+                          />
+                          <span className="fallback-badge hidden text-[10px] font-extrabold tracking-wider text-[#6B705C] border border-[#6B705C] px-1.5 py-0.5 rounded">
+                            NIRO BIO
+                          </span>
+                        </div>
+                      )}
                     </div>
 
-                    <div className="flex-shrink-0 flex items-center justify-end">
-                      <img
-                        src="/partners/niro-bio.png"
-                        alt="NIRO BIO"
-                        className="h-7 w-auto max-h-7 object-contain"
-                        onError={(e) => {
-                          e.currentTarget.style.display = "none";
-                          const fallback =
-                            e.currentTarget.parentElement?.querySelector(".fallback-badge");
-                          if (fallback) fallback.classList.remove("hidden");
-                        }}
-                      />
-                      <span className="fallback-badge hidden text-[10px] font-extrabold tracking-wider text-[#6B705C] border border-[#6B705C] px-1.5 py-0.5 rounded">
-                        NIRO BIO
-                      </span>
-                    </div>
-                  </div>
+                    <p className="text-xs text-[#2C221E]/80 leading-relaxed">
+                      {flour.shortDescription}
+                    </p>
 
-                  <p className="text-xs text-[#2C221E]/80 leading-relaxed">
-                    {flour.shortDescription}
-                  </p>
-
-                  {/* KLIKALNE PRZYCISKI ZASTOSOWAŃ -> PRZENOSZĄ DO PRZEPISÓW Z TĄ MĄKĄ */}
-                  <div className="space-y-1">
-                    <span className="text-[10px] font-semibold text-[#2C221E]/60 block">
-                      Zastosowanie (kliknij, aby zobaczyć przepisy):
-                    </span>
                     <div className="flex flex-wrap gap-1.5">
                       {flour.purpose.map((p, idx) => (
                         <button
                           key={idx}
                           type="button"
-                          onClick={() => handleJumpToRecipes(flour.id)}
+                          onClick={() => handleJumpToRecipes({ flourId: flour.id })}
                           className="text-[10px] font-semibold bg-[#F7F4EE] hover:bg-[#E8DFD1] active:scale-95 transition-all border border-[#E8DFD1] px-2.5 py-1 rounded-lg text-[#2C221E] flex items-center gap-1"
                         >
                           <span>{p}</span>
@@ -413,58 +506,59 @@ export default function HomePage() {
                         </button>
                       ))}
                     </div>
-                  </div>
 
-                  <div className="grid grid-cols-4 gap-1 p-2 bg-[#F7F4EE] rounded-xl text-center text-[10px] border border-[#E8DFD1]/60">
-                    <div>
-                      <span className="text-[#2C221E]/60 block">Białko</span>
-                      <span className="font-bold text-[#2C221E]">{flour.nutrition.protein}g</span>
+                    <div className="grid grid-cols-4 gap-1 p-2 bg-[#F7F4EE] rounded-xl text-center text-[10px] border border-[#E8DFD1]/60">
+                      <div>
+                        <span className="text-[#2C221E]/60 block">Białko</span>
+                        <span className="font-bold text-[#2C221E]">{flour.nutrition.protein}g</span>
+                      </div>
+                      <div>
+                        <span className="text-[#2C221E]/60 block">Błonnik</span>
+                        <span className="font-bold text-[#2C221E]">{flour.nutrition.fiber}g</span>
+                      </div>
+                      <div>
+                        <span className="text-[#2C221E]/60 block">Węglowodany</span>
+                        <span className="font-bold text-[#2C221E]">{flour.nutrition.carbs}g</span>
+                      </div>
+                      <div>
+                        <span className="text-[#2C221E]/60 block">Kcal</span>
+                        <span className="font-bold text-[#2C221E]">
+                          {flour.nutrition.energyKcal}
+                        </span>
+                      </div>
                     </div>
-                    <div>
-                      <span className="text-[#2C221E]/60 block">Błonnik</span>
-                      <span className="font-bold text-[#2C221E]">{flour.nutrition.fiber}g</span>
-                    </div>
-                    <div>
-                      <span className="text-[#2C221E]/60 block">Węglowodany</span>
-                      <span className="font-bold text-[#2C221E]">{flour.nutrition.carbs}g</span>
-                    </div>
-                    <div>
-                      <span className="text-[#2C221E]/60 block">Kcal</span>
-                      <span className="font-bold text-[#2C221E]">{flour.nutrition.energyKcal}</span>
-                    </div>
-                  </div>
 
-                  {/* Przyciski akcji pod kartą mąki */}
-                  <div className="pt-1 flex flex-col gap-2">
-                    {matchingRecipesCount > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => handleJumpToRecipes(flour.id)}
-                        className="w-full text-center py-2 rounded-xl text-xs font-bold bg-[#E8DFD1] text-[#2C221E] hover:bg-[#dfd3c0] transition-colors"
-                      >
-                        Zobacz przepisy z tą mąką ({matchingRecipesCount}) 📖
-                      </button>
-                    )}
+                    <div className="pt-1 flex flex-col gap-2">
+                      {matchingRecipesCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => handleJumpToRecipes({ flourId: flour.id })}
+                          className="w-full text-center py-2 rounded-xl text-xs font-bold bg-[#E8DFD1] text-[#2C221E] hover:bg-[#dfd3c0] transition-colors"
+                        >
+                          Zobacz wypieki z tą mąką ({matchingRecipesCount}) 📖
+                        </button>
+                      )}
 
-                    {flour.partner && (
-                      <a
-                        href={flour.partner.shopUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="w-full text-center py-2 rounded-xl text-xs font-bold bg-[#C86443] text-white hover:bg-[#b05537] transition-colors"
-                      >
-                        Zobacz produkt w sklepie NIRO BIO ↗
-                      </a>
-                    )}
-                  </div>
-                </article>
-              );
-            })}
+                      {flour.partner && (
+                        <a
+                          href={flour.partner.shopUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="w-full text-center py-2 rounded-xl text-xs font-bold bg-[#C86443] text-white hover:bg-[#b05537] transition-colors"
+                        >
+                          Zobacz produkt w sklepie NIRO BIO ↗
+                        </a>
+                      )}
+                    </div>
+                  </article>
+                );
+              })
+            )}
           </div>
         </section>
       )}
 
-      {/* 5. MODUŁ: PARAMETRYCZNY KALKULATOR CIASTA */}
+      {/* 5. MODUŁ: KALKULATOR */}
       {activeTab === "calculator" && (
         <section className="bg-white rounded-2xl p-5 shadow-sm border border-[#E8DFD1] space-y-4">
           <div className="text-center space-y-1">
@@ -594,11 +688,10 @@ export default function HomePage() {
         </section>
       )}
 
-      {/* 6. STOPKA PLATFORMY */}
+      {/* 6. STOPKA */}
       <footer className="text-center text-[11px] text-[#2C221E]/60 pt-8 space-y-1 border-t border-[#E8DFD1] mt-8">
         <p className="font-semibold text-[#2C221E]/80">Ziarno na miarę © 2026</p>
-        <p>Ekosystem wiedzy o mąkach, fermentacji i domowych wypiekach.</p>
-        <p>Partner technologiczny mąk: NIRO BIO</p>
+        <p>Hobbystyczny dziennik domowych wypieków.</p>
       </footer>
     </main>
   );
