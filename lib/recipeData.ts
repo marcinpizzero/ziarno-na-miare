@@ -1,7 +1,7 @@
 import { pizzaRecipes } from "./recipes/pizzas";
-import { breadRecipes } from "./recipes/breads";
 
-export type DietaryTag = "dairy-free" | "low-fodmap" | "low-gi" | "gluten-free";
+export type DietaryTag = "gluten-free-flour" | "long-fermentation";
+export type BakeCategory = "pizza" | "pinsa" | "focaccia";
 
 export interface Ingredient {
   name: string;
@@ -13,11 +13,12 @@ export interface Recipe {
   id: string;
   slug: string;
   title: string;
-  category: "pizza" | "focaccia" | "pieczywo";
+  category: BakeCategory;
   defaultPortions: number;
   portionUnitName: string;
   timeMinutes: string;
   shortDescription: string;
+  kitchenNote?: string;
   recommendedFlourId?: string;
   tags: readonly DietaryTag[];
   ingredients: Ingredient[];
@@ -25,13 +26,14 @@ export interface Recipe {
 }
 
 export const DIETARY_TAG_LABELS: Record<DietaryTag, string> = {
-  "dairy-free": "Bez Nabiału",
-  "low-fodmap": "Low FODMAP",
-  "low-gi": "Niski IG",
-  "gluten-free": "Bezgluten",
+  "gluten-free-flour": "Na bazie mąki bezglutenowej",
+  "long-fermentation": "Długa fermentacja",
 };
 
-export const RECIPES: Recipe[] = [
-  ...pizzaRecipes,
-  ...breadRecipes,
-];
+export const CATEGORY_LABELS: Record<BakeCategory, string> = {
+  pizza: "Pizza",
+  pinsa: "Pinsa",
+  focaccia: "Focaccia",
+};
+
+export const RECIPES: Recipe[] = [...pizzaRecipes];
