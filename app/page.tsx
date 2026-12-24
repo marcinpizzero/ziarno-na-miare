@@ -87,7 +87,9 @@ export default function HomePage() {
           Ziarno na miarę
         </h1>
         <p className="text-xs text-[#2C221E]/80 max-w-xs mx-auto leading-relaxed">
-          Hobbystyczny dziennik wypieków: pizza, pinsa i focaccia. Tylko to, co faktycznie upiekłem.
+          Domowe testy mąk i fermentacji. Pizza, pinsa i focaccia.
+          <br />
+          Zawsze notatki z własnego pieca!
         </p>
       </header>
 
@@ -493,18 +495,21 @@ export default function HomePage() {
                       {flour.shortDescription}
                     </p>
 
+                    {/* Odfiltrowane tylko do Pizza / Pinsa / Focaccia */}
                     <div className="flex flex-wrap gap-1.5">
-                      {flour.purpose.map((p, idx) => (
-                        <button
-                          key={idx}
-                          type="button"
-                          onClick={() => handleJumpToRecipes({ flourId: flour.id })}
-                          className="text-[10px] font-semibold bg-[#F7F4EE] hover:bg-[#E8DFD1] active:scale-95 transition-all border border-[#E8DFD1] px-2.5 py-1 rounded-lg text-[#2C221E] flex items-center gap-1"
-                        >
-                          <span>{p}</span>
-                          <span className="text-[#C86443]">→</span>
-                        </button>
-                      ))}
+                      {flour.purpose
+                        .filter((p) => /pizza|pinsa|focaccia/i.test(p))
+                        .map((p, idx) => (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() => handleJumpToRecipes({ flourId: flour.id })}
+                            className="text-[10px] font-semibold bg-[#F7F4EE] hover:bg-[#E8DFD1] active:scale-95 transition-all border border-[#E8DFD1] px-2.5 py-1 rounded-lg text-[#2C221E] flex items-center gap-1"
+                          >
+                            <span>{p}</span>
+                            <span className="text-[#C86443]">→</span>
+                          </button>
+                        ))}
                     </div>
 
                     <div className="grid grid-cols-4 gap-1 p-2 bg-[#F7F4EE] rounded-xl text-center text-[10px] border border-[#E8DFD1]/60">
@@ -691,7 +696,7 @@ export default function HomePage() {
       {/* 6. STOPKA */}
       <footer className="text-center text-[11px] text-[#2C221E]/60 pt-8 space-y-1 border-t border-[#E8DFD1] mt-8">
         <p className="font-semibold text-[#2C221E]/80">Ziarno na miarę © 2026</p>
-        <p>Hobbystyczny dziennik domowych wypieków.</p>
+        <p>Domowe testy mąk i fermentacji. Zawsze notatki z własnego pieca!</p>
       </footer>
     </main>
   );
